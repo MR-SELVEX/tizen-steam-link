@@ -28,7 +28,7 @@ feeds the picture and sound to the TV's hardware decoder. The TV side follows th
    the same 48-byte report as ihslib's SDL backend. The app also tells Steam each controller's
    type (DualSense, DualShock 4, Xbox 360, Xbox One and Series, Switch Pro, or generic for the
    rest), so Big Picture shows the right button prompts. The type follows the vendor and product
-   IDs. Samsung TVs report only the controller's name, so there the app matches well-known
+   IDs. Some Samsung TVs report only the controller's name, so there the app matches well-known
    names, and Sony's Bluetooth name "Wireless Controller" counts as a DualSense. Keyboard and
    mouse events go through too.
 8. Steam leaves the mouse cursor out of the video and sends its image and position instead, and

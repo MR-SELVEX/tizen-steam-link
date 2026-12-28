@@ -79,6 +79,20 @@ void PostEvent(const std::string &type, const std::string &json) {
             t, j);
 }
 
+// The browser's whole id for a gamepad. Emscripten's copy stops at 63 characters, which cuts the
+// product id off "Wireless Controller (STANDARD GAMEPAD Vendor: 0x054c Product: 0x09cc)".
+std::string GamepadId(int index, const char *shortId) {
+    char id[256];
+    std::snprintf(id, sizeof(id), "%s", shortId);
+    MAIN_THREAD_EM_ASM(
+            {
+                var pad = navigator.getGamepads()[$0];
+                if (pad) stringToUTF8(pad.id, $1, $2);
+            },
+            index, id, sizeof(id));
+    return id;
+}
+
 void LogToConsole(IHS_LogLevel level, const char *tag, const char *message) {
     std::printf("[%s %s] %s\n", IHS_LogLevelName(level), tag, message);
     // Info and above also go to the UI's log overlay (blue key), the only log a TV user
@@ -564,16 +578,18 @@ private:
                                  pad.connected;
                 if (connected != padConnected[i]) {
                     TSL_GamepadInfo info{};
+                    std::string id;
                     if (connected) {
-                        if (!TSL_GamepadParseIds(pad.id, &info.vendorId, &info.productId)) {
-                            TSL_GamepadGuessIds(pad.id, &info.vendorId, &info.productId);
+                        id = GamepadId(i, pad.id);
+                        if (!TSL_GamepadParseIds(id.c_str(), &info.vendorId, &info.productId)) {
+                            TSL_GamepadGuessIds(id.c_str(), &info.vendorId, &info.productId);
                         }
-                        std::snprintf(info.name, sizeof(info.name), "%s", pad.id);
+                        std::snprintf(info.name, sizeof(info.name), "%s", id.c_str());
                     }
                     session->SetGamepadConnected(i, connected, &info);
                     padConnected[i] = connected;
                     PostEvent(connected ? "gamepadConnected" : "gamepadDisconnected",
-                              "{\"slot\":" + std::to_string(i) + ",\"id\":" + Quote(connected ? pad.id : "") + "}");
+                              "{\"slot\":" + std::to_string(i) + ",\"id\":" + Quote(id) + "}");
                 }
                 if (!connected) continue;
                 bool pressed[64];
